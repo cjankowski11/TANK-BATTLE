@@ -1,6 +1,6 @@
 from bullet.bullet import Bullet
 
-BULLET_LONGEVITY = 5
+BULLET_LONGEVITY = 2.4
 
 
 class BulletEngine(Bullet):

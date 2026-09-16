@@ -72,3 +72,6 @@ class GameView:
             new_bullets.append(BulletView(pygame.Vector2(x, y),
                                           time, self.bullet_images[0]))
         self.bullets = new_bullets
+
+    def reset_bullets(self):
+        self.bullets = []

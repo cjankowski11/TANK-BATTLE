@@ -11,17 +11,15 @@ class ReplayBuffer:
         self.buffer.append((state, action, reward, next_state, done))
 
     def sample(self, batch_size: int):
-        """Sample a random minibatch of transitions."""
         batch = random.sample(self.buffer, batch_size)
-        return batch
         states, actions, rewards, next_states, dones = zip(*batch)
         
         return (
-            np.array(states),
-            np.array(actions),
+            np.array(states, dtype=np.float32),
+            np.array(actions, dtype=np.int64),
             np.array(rewards, dtype=np.float32),
-            np.array(next_states),
-            np.array(dones, dtype=np.uint8)
+            np.array(next_states, dtype=np.float32),
+            np.array(dones, dtype=np.float32)
         )
 
     def __len__(self):

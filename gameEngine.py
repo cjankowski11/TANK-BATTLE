@@ -6,7 +6,7 @@ import math
 
 WIDTH = 800
 HEIGHT = 450
-TANK_MAX_AMUNITION = 8
+TANK_MAX_AMUNITION = 5
 TANK_SPEED = 60
 TANK_TURN_SPEED = 120
 BULLET_SPEED = 90
@@ -20,7 +20,11 @@ class GameEngine:
         self.tanks = []
         self.bullets = []
         self.game_over = False
+        self.kills = {player: [] for player in players}
         self.choose_map()
+        self.width = WIDTH
+        self.height = HEIGHT
+        self.tank_max_amunition = TANK_MAX_AMUNITION
 
     def is_finished(self):
         alive_count = 0
@@ -45,9 +49,11 @@ class GameEngine:
             return False
         old_angle = tank.angle
         old_pos = tank.position.copy()
-
-        if self.check_tank_bullets_collision(tank):
+        bullet = self.check_tank_bullets_collision(tank)
+        if bullet:
+            self.kills[bullet.player].append(tank.player)
             tank.alive = False
+            self.bullets.remove(bullet)
 
         tank.update_reload_cooldown()
         tank.update_shoot_cooldown()
@@ -62,7 +68,7 @@ class GameEngine:
         tank.angle %= 360
 
         if self.check_collision(tank):
-            tank.angle = old_angle 
+            tank.angle = old_angle
 
         move_x = 0
         move_y = 0
@@ -81,7 +87,7 @@ class GameEngine:
 
         tank.position.y += move_y*TANK_SPEED/self.ticks_per_sec
         if self.check_collision(tank):
-            tank.position.y = old_pos.y 
+            tank.position.y = old_pos.y
 
         if shoot and tank.is_able_to_shoot():
             bullet = tank.shoot()
@@ -172,7 +178,7 @@ class GameEngine:
             bullet_rect = pygame.Rect(0, 0, 5, 5)
             bullet_rect.center = (int(bullet.position.x), int(bullet.position.y))
             if tank_rect.colliderect(bullet_rect):
-                return True
+                return bullet
         return False
     
     def get_winner(self):
@@ -206,4 +212,8 @@ class GameEngine:
     def reset(self):
         self.bullets = []
         self.choose_map()
+        self.kills = {player: [] for player in self.players}
+
+    def get_kills(self, player):
+        return self.kills[player]
 

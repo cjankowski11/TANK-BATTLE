@@ -3,7 +3,8 @@ from gameEngine import GameEngine
 from gameView import GameView
 from player import Player, BotPlayer
 import time
-
+from game_bot_wrapper import Wrapper
+from dqn import DQN
 PLAYER_NAMES = ["player1", "player2", "player3", "player4"]
 
 
@@ -15,10 +16,16 @@ class LocalGame:
         self.number_of_bots = n_bots
         self.number_of_rounds = n_rounds
         self.players = {}
+        dqn = DQN(68, 18)
         for i in range(self.number_of_players):
             self.players[f"{PLAYER_NAMES[i]}"] = (Player(f"{PLAYER_NAMES[i]}"))
         for i in range(self.number_of_bots):
-            self.players[f"bot{i}"] = (BotPlayer(f"bot{i}"))
+            player = BotPlayer(f"bot{i}", dqn)
+            # player.load("models/v3_afks_walls/bot_v3_35.pth")
+            player.load("models/test/bot_36.pth")
+            player.nn.eval()
+            self.players[f"bot{i}"] = (player)
+
 
     def players_moves(self):
         keys = pygame.key.get_pressed()
@@ -50,13 +57,14 @@ class LocalGame:
     def bots_moves(self):
         for player in self.players.values():
             if player.is_bot():
-                player.update()
+                state = self.bot_engine.get_obs(player)
+                player.get_best_action(state)
 
     def run(self):
         tick_duration = 1.0 / self.ticks_per_sec
+        self.initialize_game()
         for game_round in range(self.number_of_rounds):
             print(f" ROUND: {game_round+1}")
-            self.initialize_game()
             self.gameView.draw_game()
             time.sleep(2)
             running = True
@@ -71,6 +79,7 @@ class LocalGame:
                     if self.gameEngine.is_finished():
                         running = False
                         self.end_round()
+                        self.reset()
                         break
                     self.game_logic()
                     self.update_view()
@@ -79,28 +88,44 @@ class LocalGame:
 
     def initialize_game(self):
         self.gameEngine = GameEngine(self.players.values(), self.ticks_per_sec)
-        self.gameEngine.choose_map("maps/map1.txt")
+        self.bot_engine = Wrapper(self.gameEngine)
+        self.gameView = GameView()
         walls = self.gameEngine.get_walls()
         tanks = self.gameEngine.get_tanks()
-        self.gameView = GameView()
+        self.gameView.update_walls(walls)
+        self.gameView.initialize_tanks_from_tank_engines(tanks)
+
+    def reset(self):
+        self.gameEngine.reset()
+        walls = self.gameEngine.get_walls()
+        tanks = self.gameEngine.get_tanks()
+        self.gameView.reset_bullets()
         self.gameView.update_walls(walls)
         self.gameView.initialize_tanks_from_tank_engines(tanks)
         
     def end_round(self):
+        # print(self.bot_engine.get_raycast_vision(self.players["player1"]))
         winner = self.gameEngine.get_winner()
         winner.add_point()
         for player in self.players.values():
             print(f"player {player.name} has {player.points} points")
 
     def game_logic(self):
+        prev_obs = self.bot_engine.get_obs(self.players["player1"])
         self.players_moves()
-        self.bots_moves()
+        if self.bot_engine.current_step % 8 == 0:
+            self.bots_moves()
         for player in self.players.values():
             instructions = player.get_instructions()
             self.gameEngine.update_tank(
                 player, instructions["w"], instructions["a"],
                 instructions["s"], instructions["d"], instructions["shoot"])
         self.gameEngine.update_bullets()
+        current_obs = self.bot_engine.get_obs(self.players["player1"])
+        reward = self.bot_engine.get_reward(self.players["player1"], prev_obs, current_obs)
+        if reward != -0.028:
+            print(reward)
+        self.bot_engine.next_step()
 
     def update_view(self):
         bullets = self.gameEngine.get_bullets()

@@ -4,6 +4,9 @@ import math
 import pygame
 from player import Player
 
+SHOOT_COOLDOWN = 0.5
+RELOAD_COLLDOWN = 1
+
 
 class TankEngine(Tank):
     def __init__(self, start_pos, angle, bullets, ticks_per_sec, player: Player):
@@ -11,9 +14,9 @@ class TankEngine(Tank):
         self.ticks_per_sec = ticks_per_sec
         self.max_bullets = bullets
         self.shoot_cooldown_frames = 0
-        self.reload_frames_limit = 1 * ticks_per_sec
+        self.reload_frames_limit = RELOAD_COLLDOWN * ticks_per_sec
         self.reload_frames_cooldown = 0
-        self.cooldown_shoot_limit = 0.5 * ticks_per_sec
+        self.cooldown_shoot_limit = SHOOT_COOLDOWN * ticks_per_sec
         self.player = player
 
     def shoot(self):
